@@ -1,0 +1,28 @@
+{"question": "Kaç gün tatil hakkım var?", "source": "izin-politikasi.md", "section": "Yıllık İzin"}
+{"question": "Bu yıl kullanmadığım izinler seneye geçer mi?", "source": "izin-politikasi.md", "section": "Yıllık İzin"}
+{"question": "Tatile çıkmadan ne kadar önce başvurmalıyım?", "source": "izin-politikasi.md", "section": "İzin Talebi Nasıl Yapılır"}
+{"question": "Hasta olduğumda kime ne zamana kadar haber vermeliyim?", "source": "izin-politikasi.md", "section": "Hastalık İzni"}
+{"question": "Çocuğum doğunca kaç gün izin alabilirim?", "source": "izin-politikasi.md", "section": "Mazeret İzinleri"}
+{"question": "Hangi günler ofise gitmem gerekiyor?", "source": "uzaktan-calisma.md", "section": "Ofis Günleri"}
+{"question": "Evden çalışmak için masa sandalye parası veriliyor mu?", "source": "uzaktan-calisma.md", "section": "Ev Ofis Desteği"}
+{"question": "Başka şehirden tamamen remote çalışabilir miyim?", "source": "uzaktan-calisma.md", "section": "Tam Uzaktan Çalışma"}
+{"question": "Gün içinde hangi saatlerde online olmam lazım?", "source": "uzaktan-calisma.md", "section": "Çalışma Saatleri"}
+{"question": "Harcadığım paranın fişini en geç ne zaman girmeliyim?", "source": "masraf-iadesi.md", "section": "Başvuru Süreci"}
+{"question": "Para hesabıma ne zaman yatar?", "source": "masraf-iadesi.md", "section": "Ödeme Zamanı"}
+{"question": "Şehir dışındayken akşam yemeğine ne kadar harcayabilirim?", "source": "masraf-iadesi.md", "section": "Yemek Limiti"}
+{"question": "Park cezamı şirket öder mi?", "source": "masraf-iadesi.md", "section": "Hangi Masraflar İade Edilir"}
+{"question": "İşe başladığım sabah nereye gitmeliyim?", "source": "yeni-baslayan-rehberi.md", "section": "İlk Gün"}
+{"question": "Bana yol gösterecek biri atanıyor mu?", "source": "yeni-baslayan-rehberi.md", "section": "Mentor Sistemi"}
+{"question": "Probation ne kadar sürüyor?", "source": "yeni-baslayan-rehberi.md", "section": "Deneme Süresi"}
+{"question": "Cuma akşamı canlıya kod çıkabilir miyim?", "source": "deploy-sureci.md", "section": "Production'a Çıkış"}
+{"question": "Yeni sürüm sorun çıkarırsa eski sürüme nasıl dönerim?", "source": "deploy-sureci.md", "section": "Geri Alma (Rollback)"}
+{"question": "Staging ortamı ne sıklıkla güncelleniyor?", "source": "deploy-sureci.md", "section": "Ortamlar"}
+{"question": "Gece alarm gelirse ne kadar sürede bakmam gerekiyor?", "source": "nobet-sistemi.md", "section": "Müdahale Süreleri"}
+{"question": "On-call tutmanın ek ödemesi ne kadar?", "source": "nobet-sistemi.md", "section": "Nöbet Ücreti"}
+{"question": "Büyük bir kesintiden sonra ne yazmam gerekiyor?", "source": "nobet-sistemi.md", "section": "Olay Sonrası Rapor"}
+{"question": "Şifrem kaç harfli olmalı?", "source": "guvenlik-politikasi.md", "section": "Parolalar"}
+{"question": "Laptopumu kaybettim, ne yapmalıyım?", "source": "guvenlik-politikasi.md", "section": "Güvenlik Olayı Bildirimi"}
+{"question": "Evden iç sistemlere nasıl bağlanırım?", "source": "guvenlik-politikasi.md", "section": "VPN"}
+{"question": "PR'ım çok büyük olursa ne yapmalıyım?", "source": "kod-inceleme.md", "section": "Pull Request Boyutu"}
+{"question": "Migration içeren bir değişikliği kaç kişi onaylamalı?", "source": "kod-inceleme.md", "section": "Onay Kuralları"}
+{"question": "Arkadaşım review'ıma ne kadar sürede bakmalı?", "source": "kod-inceleme.md", "section": "İnceleme Süresi"}
