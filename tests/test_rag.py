@@ -89,3 +89,52 @@ def test_prompt_numbers_sources():
     results = store.search("VPN", k=2)
     prompt = build_prompt("VPN nasıl kurulur?", results)
     assert "[1] (" in prompt and "[2] (" in prompt and prompt.endswith("SORU: VPN nasıl kurulur?")
+
+
+HUGO = """---
+title: "Paid Time Off"
+description: x
+---
+
+{{< alert >}}Bu bir kısa kod{{< /alert >}}
+<!-- yorum -->
+
+Intro paragraph about time off.
+
+## How to request
+
+Use the HR system to request time off.
+"""
+
+
+def test_front_matter_and_shortcodes_are_cleaned():
+    chunks = chunk_markdown(HUGO, "people/pto.md")
+    assert [c.section for c in chunks] == ["Paid Time Off", "Paid Time Off > How to request"]
+    text = "".join(c.text for c in chunks)
+    assert "{{" not in text and "yorum" not in text and "title:" not in text
+    assert "Bu bir kısa kod" in text  # etiket silinir, içindeki metin (uyarı kutusu) kalır
+
+
+def test_rrf_combines_rankings_and_marks_keyword_only():
+    from rag.hybrid import KEYWORD_ONLY, rrf
+    from rag.store import SearchResult
+
+    def r(i, s):
+        return SearchResult(i, i, "f.md", i, s)
+
+    dense = [r("a", 0.9), r("b", 0.8), r("c", 0.7)]
+    keyword = [r("c", 12.0), r("d", 9.0), r("a", 5.0)]
+    out = rrf([dense, keyword], k=4)
+    assert out[0].id in {"a", "c"}  # iki listede de üstte olanlar öne çıkar
+    assert {x.id for x in out} == {"a", "b", "c", "d"}
+    assert next(x for x in out if x.id == "d").score == KEYWORD_ONLY
+    assert next(x for x in out if x.id == "c").score == 0.7  # anlamsal skor korunur
+
+
+def test_keyword_only_results_kept_when_a_dense_result_passes():
+    from rag.hybrid import KEYWORD_ONLY
+    from rag.store import SearchResult
+
+    results = [SearchResult("a", "t", "f.md", "s", 0.8), SearchResult("b", "t", "f.md", "s", KEYWORD_ONLY)]
+    res = answer("soru", results, EchoLLM(), min_score=0.5)
+    assert len(res.sources) == 2

@@ -1,24 +1,23 @@
-"""Arama katmanını ölçer: doğru wiki bölümü ilk k sonuç içinde geliyor mu?
+"""Arama katmanını ölçer: doğru doküman bölümü ilk k sonuç içinde geliyor mu?
 
 - hit@k: doğru bölümün ilk k sonuç içinde bulunduğu soruların oranı
 - MRR (Mean Reciprocal Rank): doğru sonuç 1. sıradaysa 1, 2. sıradaysa 1/2 ...
   puan alır; ortalaması alınır. Doğru sonucun ne kadar üstte geldiğini ölçer.
 
-Karşılaştırma için klasik anahtar kelime araması BM25 de ölçülür. Anlamsal
-aramanın gerçekten fark yaratıp yaratmadığını böyle görürüz.
+Üç yöntem karşılaştırılır: anlamsal arama, BM25 (anahtar kelime) ve ikisini
+birleştiren hibrit arama.
 """
 
 from __future__ import annotations
 
 import json
-import re
+import random
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
-
-from rank_bm25 import BM25Okapi
 
 from .chunking import Chunk
+from .hybrid import BM25Search, rrf
+from .store import SearchResult, VectorStore
 
 
 @dataclass
@@ -28,39 +27,24 @@ class EvalItem:
     section: str
 
 
-def load_eval(path: str | Path) -> list[EvalItem]:
+def load_eval(path: str | Path, limit: int | None = None, seed: int = 42) -> list[EvalItem]:
     items = []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.strip():
             d = json.loads(line)
             items.append(EvalItem(d["question"], d["source"], d["section"]))
+    if limit and limit < len(items):
+        items = random.Random(seed).sample(items, limit)
     return items
 
 
-def _tok(text: str) -> list[str]:
-    # Türkçe ekleri kabaca yakalamak için kelimenin ilk 5 harfi (basit kök)
-    return [t[:5] for t in re.findall(r"\w+", text.lower())]
-
-
-class BM25Search:
-    def __init__(self, chunks: list[Chunk]):
-        self.chunks = chunks
-        self.bm25 = BM25Okapi([_tok(c.text) for c in chunks])
-
-    def search(self, query: str, k: int) -> list[tuple[str, str]]:
-        scores = self.bm25.get_scores(_tok(query))
-        top = sorted(range(len(scores)), key=lambda i: -scores[i])[:k]
-        return [(self.chunks[i].source, self.chunks[i].section) for i in top]
-
-
-def evaluate(search: Callable[[str, int], list[tuple[str, str]]], items: list[EvalItem], k: int = 4) -> dict:
+def score(rankings: list[list[SearchResult]], items: list[EvalItem], k: int) -> dict:
     hits1 = hitsk = 0
     rr = 0.0
     misses = []
-    for it in items:
-        results = search(it.question, k)
+    for it, results in zip(items, rankings):
         rank = next(
-            (i for i, (src, sec) in enumerate(results, 1) if src == it.source and sec.endswith(it.section)),
+            (i for i, r in enumerate(results[:k], 1) if r.source == it.source and r.section.endswith(it.section)),
             None,
         )
         if rank:
@@ -71,3 +55,17 @@ def evaluate(search: Callable[[str, int], list[tuple[str, str]]], items: list[Ev
             misses.append(it.question)
     n = len(items)
     return {"n": n, "hit@1": hits1 / n, f"hit@{k}": hitsk / n, "mrr": rr / n, "misses": misses}
+
+
+def run_all(store: VectorStore, chunks: list[Chunk], items: list[EvalItem], k: int, depth: int = 20) -> dict[str, dict]:
+    questions = [it.question for it in items]
+    vectors = store.embedder.embed_queries(questions)  # tüm sorular toplu halde embed edilir
+    dense = store.search_vectors(vectors, depth)
+    bm25 = BM25Search(chunks)
+    keyword = [bm25.search(q, depth) for q in questions]
+    hybrid = [rrf([d, kw], k) for d, kw in zip(dense, keyword)]
+    return {
+        f"Anlamsal arama ({store.embedder.name})": score(dense, items, k),
+        "BM25 (anahtar kelime)": score(keyword, items, k),
+        "Hibrit (anlamsal + BM25, RRF)": score(hybrid, items, k),
+    }

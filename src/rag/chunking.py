@@ -14,6 +14,24 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
+FRONT_MATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
+SHORTCODE_RE = re.compile(r"\{\{[<%].*?[%>]\}\}", re.S)  # Hugo kısa kodları: {{< ... >}}
+COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+
+
+def clean_markdown(markdown: str) -> tuple[str, str | None]:
+    """Hugo/Jekyll gibi sitelerin eklediği gürültüyü temizler.
+
+    Dönüş: (temiz metin, front matter'daki başlık varsa o başlık)
+    """
+    title = None
+    m = FRONT_MATTER_RE.match(markdown)
+    if m:
+        t = re.search(r"^title:\s*[\"']?(.*?)[\"']?\s*$", m.group(1), re.M)
+        title = t.group(1).strip() if t else None
+        markdown = markdown[m.end():]
+    markdown = SHORTCODE_RE.sub("", COMMENT_RE.sub("", markdown))
+    return markdown, title
 
 
 @dataclass
@@ -71,10 +89,14 @@ def _split_long(text: str, max_words: int, overlap: int) -> list[str]:
 
 
 def chunk_markdown(markdown: str, source: str, max_words: int = 200, overlap: int = 40) -> list[Chunk]:
+    markdown, fm_title = clean_markdown(markdown)
     sections = _split_sections(markdown)
-    title = next((p[0] for p, _ in sections if p), Path(source).stem)
+    title = fm_title or next((p[0] for p, _ in sections if p), Path(source).stem)
     chunks: list[Chunk] = []
     for path, body in sections:
+        if fm_title and (not path or path[0] != fm_title):
+            # Başlık H1 olarak değil front matter'da yazılmışsa yola biz ekliyoruz
+            path = [fm_title, *path]
         section = " > ".join(path) if path else title
         for i, piece in enumerate(_split_long(body, max_words, overlap)):
             # Başlık yolu metne de eklenir: "Ödeme Zamanı" gibi kısa bölümler

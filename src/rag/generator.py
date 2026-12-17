@@ -36,7 +36,7 @@ class GeminiLLM(LLM):
     def __init__(self, model: str | None = None):
         from google import genai
 
-        self.model = model or os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+        self.model = model or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
         self.client = genai.Client()
 
     def complete(self, system: str, prompt: str) -> str:
@@ -79,7 +79,8 @@ def get_llm(kind: str | None = None) -> LLM:
 
 def answer(question: str, results: list[SearchResult], llm: LLM, min_score: float = 0.3) -> Answer:
     # Benzerliği çok düşük parçalar alakasızdır; LLM'e vermek uydurmaya (halüsinasyon) yol açar.
-    relevant = [r for r in results if r.score >= min_score]
-    if not relevant:
+    if not any(r.score >= min_score for r in results):
         return Answer(NO_CONTEXT_ANSWER, [])
+    # Hibrit aramada yalnızca kelime eşleşmesiyle gelen parçaların skoru -1'dir; onları da tut
+    relevant = [r for r in results if r.score >= min_score or r.score < 0]
     return Answer(llm.complete(SYSTEM_PROMPT, build_prompt(question, relevant)), relevant)

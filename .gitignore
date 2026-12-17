@@ -4,3 +4,7 @@ __pycache__/
 *.egg-info/
 .venv/
 .pytest_cache/
+# Büyük veri setleri scriptlerle yeniden üretilir
+data/tquad/
+data/gitlab/
+eval/tquad.jsonl

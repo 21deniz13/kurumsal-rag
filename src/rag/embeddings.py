@@ -21,6 +21,8 @@ class Embedder(Protocol):
 
     def embed_query(self, text: str) -> list[float]: ...
 
+    def embed_queries(self, texts: list[str]) -> list[list[float]]: ...
+
 
 class GeminiEmbedder:
     """Google Gemini embedding API'si (ücretsiz katmanı var, Türkçeyi iyi destekler)."""
@@ -51,7 +53,7 @@ class GeminiEmbedder:
                 except Exception:  # ücretsiz katmanda hız sınırına takılınca bekle
                     if attempt == 3:
                         raise
-                    time.sleep(2**attempt * 5)
+                    time.sleep(2**attempt * 10)
         return out
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
@@ -59,6 +61,10 @@ class GeminiEmbedder:
 
     def embed_query(self, text: str) -> list[float]:
         return self._embed([text], "RETRIEVAL_QUERY")[0]
+
+    def embed_queries(self, texts: list[str]) -> list[list[float]]:
+        # Değerlendirmede yüzlerce soruyu tek tek değil, 50'şerli gruplar halinde gönderir
+        return self._embed(texts, "RETRIEVAL_QUERY")
 
 
 class LocalEmbedder:
@@ -75,6 +81,9 @@ class LocalEmbedder:
 
     def embed_query(self, text: str) -> list[float]:
         return self.embed_documents([text])[0]
+
+    def embed_queries(self, texts: list[str]) -> list[list[float]]:
+        return self.embed_documents(texts)
 
 
 class HashEmbedder:
@@ -102,6 +111,9 @@ class HashEmbedder:
 
     def embed_query(self, text: str) -> list[float]:
         return self._vec(text)
+
+    def embed_queries(self, texts: list[str]) -> list[list[float]]:
+        return [self._vec(t) for t in texts]
 
 
 def get_embedder(kind: str | None = None) -> Embedder:
